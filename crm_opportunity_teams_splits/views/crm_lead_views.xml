@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        BF-1 / BF-2 / BF-3 / BF-5 - Opportunity form view.
+        The opportunity team and the revenue splits are integrated in the
+        existing form through a new notebook page (BNF-3): no additional
+        screen has to be opened by the salesperson.
+    -->
+    <record id="crm_lead_view_form_inherit_teams_splits" model="ir.ui.view">
+        <field name="name">crm.lead.form.inherit.teams.splits</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//notebook" position="inside">
+                <page name="opportunity_teams_splits" string="Team &amp; Splits">
+
+                    <!-- Technical fields: warning flag, users belonging to the
+                         team, and users already holding a share. They drive the
+                         domains of the two lists below, so that the selection
+                         offered can never breach the rules. -->
+                    <field name="split_percentage_invalid" invisible="1"/>
+                    <field name="team_user_ids" invisible="1"/>
+                    <field name="split_user_ids" invisible="1"/>
+
+                    <!-- BF-5 / RG-1 - visible warning when the total is not 100%. -->
+                    <div class="alert alert-danger" role="alert"
+                         invisible="not split_percentage_invalid">
+                        <i class="fa fa-exclamation-triangle me-1" role="img"
+                           aria-label="Warning" title="Warning"/>
+                        <span>
+                            The revenue splits must total exactly 100% before the
+                            opportunity can be saved.
+                        </span>
+                    </div>
+                    <div class="alert alert-success" role="alert"
+                         invisible="split_percentage_invalid or not split_ids">
+                        <i class="fa fa-check me-1" role="img"
+                           aria-label="Valid" title="Valid"/>
+                        <span>The revenue splits of this opportunity total 100%.</span>
+                    </div>
+
+                    <group>
+                        <group name="split_totals">
+                            <label for="total_split_percentage"/>
+                            <div class="o_row">
+                                <field name="total_split_percentage"
+                                       readonly="1" class="oe_inline"/>
+                                <span class="oe_inline"> %</span>
+                            </div>
+                        </group>
+                        <group name="split_tools">
+                            <button name="action_reset_revenue_splits"
+                                    type="object"
+                                    string="Reset to Owner (100%)"
+                                    class="btn-link"
+                                    icon="fa-refresh"
+                                    invisible="not id or not user_id"
+                                    confirm="This will replace the current revenue splits by a single 100% split for the salesperson of the opportunity. Continue?"/>
+                        </group>
+                    </group>
+
+                    <!-- BF-1 / BF-2 - members of the opportunity team. -->
+                    <separator string="Opportunity Team"/>
+                    <field name="team_member_ids" nolabel="1"
+                           context="{'default_lead_id': id}">
+                        <list string="Opportunity Team" editable="bottom">
+                            <!-- A user may only be listed once (RG-2). -->
+                            <field name="user_id"
+                                   widget="many2one_avatar_user"
+                                   domain="[('share', '=', False), ('id', 'not in', parent.team_user_ids)]"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="role"/>
+                            <field name="company_id" column_invisible="True"/>
+                        </list>
+                    </field>
+
+                    <!-- BF-3 / BF-4 - revenue distribution. The revenue is
+                         shared between the members of the team above, so the
+                         selection is restricted to them. -->
+                    <separator string="Revenue Splits"/>
+                    <field name="split_ids" nolabel="1"
+                           context="{'default_lead_id': id}">
+                        <list string="Revenue Splits" editable="bottom">
+                            <!-- Only members of the team above, and only those
+                                 who do not already hold a share (RG-2). -->
+                            <field name="user_id"
+                                   widget="many2one_avatar_user"
+                                   domain="[('id', 'in', parent.team_user_ids), ('id', 'not in', parent.split_user_ids)]"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="percentage" sum="Total"/>
+                            <field name="amount" sum="Total Allocated" readonly="1"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="company_id" column_invisible="True"/>
+                        </list>
+                    </field>
+
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>
