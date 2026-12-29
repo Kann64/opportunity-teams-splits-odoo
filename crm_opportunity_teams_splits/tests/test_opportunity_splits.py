@@ -169,7 +169,8 @@ class TestOpportunitySplits(TransactionCase):
         expected = (self.lead.company_id or self.user_owner.company_id).currency_id
         self.assertEqual(self.lead.split_ids.currency_id, expected)
 
-        other_currency = self.env['res.currency'].search(
+        other_currency = self.env['res.currency'].with_context(
+            active_test=False).search(
             [('id', '!=', expected.id)], limit=1)
         other_company = self.env['res.company'].create({
             'name': 'Other Split Company',
